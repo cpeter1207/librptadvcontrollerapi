@@ -120,3 +120,47 @@ fn admin_array_policy_rejects_nested_hash_fields() {
         assert!(!allow_admin_array(jsonptr::Pointer::root(), &value));
     }
 }
+
+#[test]
+fn describe_uses_the_selected_owners_and_releases_one_public_document() {
+    let api = unsafe { &*rptadv_controller_api_descriptor_v1() };
+    for commissioning in [false, true] {
+        let input = json!({
+          "mount":"/api/v1", "webrtc":true, "preview":false, "access":true,
+          "voice":false, "commissioning":commissioning, "stream_profile":{"sample":2}
+        })
+        .to_string();
+        let mut out = Output::default();
+        unsafe {
+            assert_eq!((api.describe)(input.as_ptr(), input.len(), &mut out), 0);
+            assert!(!out.owner.is_null());
+            assert_eq!((out.operation, out.edit_count), (usize::MAX, 0));
+            let doc: Value =
+                serde_json::from_slice(slice::from_raw_parts(out.data, out.len)).unwrap();
+            (api.release)(out.owner);
+            assert_eq!(doc["paths"]["/commissioning/"].is_object(), commissioning);
+            assert!(doc["paths"]["/access/users/"].is_object());
+            assert!(doc["paths"]["/webrtc/ports/{port}/sessions/"].is_object());
+            assert!(doc["paths"]["/voice-messaging/"].is_null());
+            assert_eq!(doc["x-rptadv-status-stream"]["sample"], 2);
+        }
+    }
+}
+
+#[test]
+fn describe_rejects_missing_context_bad_output_and_unsupported_inventory() {
+    let api = unsafe { &*rptadv_controller_api_descriptor_v1() };
+    let mut out = Output::default();
+    let data = b"{}".as_ptr();
+    unsafe {
+        assert_eq!((api.describe)(data, 2, ptr::null_mut()), -1);
+        assert_eq!(
+            (api.describe)(data, 2, ptr::dangling_mut::<u8>().cast()),
+            -1
+        );
+        for (p, n) in [(ptr::null(), 2), (data, usize::MAX), (data, 2)] {
+            assert_eq!((api.describe)(p, n, &mut out), -1);
+            assert!(out.owner.is_null() && out.data.is_null());
+        }
+    }
+}

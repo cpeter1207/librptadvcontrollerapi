@@ -1,6 +1,6 @@
-# Controller authoring
+# Controller authoring and OpenAPI
 
-`librptadvcontrollerapi1` stages an authorized resource edit. It has no
+`librptadvcontrollerapi1` stages authorized resource edits and describes public routes. It has no
 network listener, station handle, or persistence. Install
 `librptadvcontrollerapi-dev` for the C header and `pkg-config` metadata.
 Use `pkg-config --cflags --libs rptadvcontrollerapi` to link a consumer.
@@ -36,6 +36,37 @@ edit. A null data pointer indicates removal. Never log tokens or the
 request buffer. Wipe the request and call `release` once on the returned
 owner before unloading the provider. On failure no handle is returned.
 The operation index is zero-based or `SIZE_MAX` when inapplicable.
+
+## Generate the public OpenAPI document
+
+Alpha2 appends `describe` to the v1 table. The alpha1 prefix and SONAME 1
+are unchanged. Existing binaries keep using `stage` and `release`. A caller
+using the new field must require `librptadvcontrollerapi1 (>= 0.1.0~alpha2-1)`
+and check the descriptor size before reading the field.
+
+Build the description from the configured mount, the available live owners
+and the installed status profile. Keep this input private to the host.
+Supply at most 1 MiB of JSON, for example
+
+```json
+{
+  "mount": "/api/v1",
+  "webrtc": true,
+  "preview": false,
+  "access": true,
+  "voice": false,
+  "commissioning": false,
+  "stream_profile": {}
+}
+```
+
+A successful result has one public document and zero private edits. Call
+`release` once after copying the document. Invalid arguments return -1.
+
+The [Rust route contract](src/contract) supplies the shared identifiers
+and method table. Use the presentation feature for public response types.
+The dynamic library owns JSON staging and document generation. The host
+owns authentication, live state and effects.
 
 ## Verification
 

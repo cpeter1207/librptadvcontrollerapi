@@ -11,8 +11,9 @@ Package: librptadvcontrollerapi1
 Architecture: any
 Multi-Arch: same
 Depends: ${misc:Depends}, ${shlibs:Depends}
-Description: Bounded JSON authoring for rpt_advanced
+Description: JSON authoring and OpenAPI for rpt_advanced
  Controller JSON Patch and replacement staging with separate private edits.
+ Generates the public OpenAPI document from selected station capabilities.
 
 Package: librptadvcontrollerapi-dev
 Architecture: any
@@ -20,4 +21,4 @@ Multi-Arch: same
 Depends: ${misc:Depends}, librptadvcontrollerapi1 (= ${binary:Version})
 Description: development files for rpt_advanced controller authoring
  Public C header and pkg-config metadata for dynamic consumers of the
- controller authoring ABI.
+ controller authoring and OpenAPI ABI.
