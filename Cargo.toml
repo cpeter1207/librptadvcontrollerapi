@@ -1,0 +1,31 @@
+[package]
+name = "librptadvcontrollerapi"
+version = "0.1.0-alpha.1"
+edition = "2024"
+rust-version = "1.88"
+license = "GPL-2.0-or-later"
+description = "Controller authoring ABI for rpt_advanced"
+repository = "https://github.com/cpeter1207/librptadvcontrollerapi"
+publish = false
+
+[lib]
+name = "rptadvcontrollerapi"
+crate-type = ["cdylib"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value", "arbitrary_precision"] }
+json-patch = { version = "=4.2.0", default-features = false }
+jsonptr = "=0.7.1"
+num-bigint = "=0.4.8"
+zeroize = "1"
+rptadv-json = { git = "https://github.com/cpeter1207/rpt_advanced", rev = "5751f384244e64f838729e7de3315a32d9042ef8" }
+
+[profile.release]
+codegen-units = 1
+debug = 1
+lto = "thin"
+panic = "abort"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }
