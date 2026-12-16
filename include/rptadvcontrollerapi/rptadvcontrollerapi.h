@@ -47,6 +47,14 @@ struct rptadv_controller_api_v1 {
                      size_t body_len, struct rptadv_stage_v1 *out);
     /** Release a successful output once, wiping its private values. NULL is allowed. */
     void (*release)(void *owner);
+    /**
+     * Optional v1 tail added in alpha2. Verify struct_size before reading.
+     * Render a public OpenAPI document using a trusted mount, owner flags and
+     * status profile in at most 1 MiB of JSON. Never pass client input here.
+     * Supply an exclusive non-overlapping result slot. Returns -1 on invalid
+     * arguments or 0 with public bytes and no edits. Use release exactly once.
+     */
+    int32_t (*describe)(const uint8_t *context, size_t len, struct rptadv_stage_v1 *out);
 };
 
 /** Immutable v1 table, valid for the lifetime of this loaded library. */

@@ -8,8 +8,21 @@ int main(void)
 {
     const struct rptadv_controller_api_v1 *api = rptadv_controller_api_descriptor_v1();
     if (!api || api->struct_size < sizeof(*api) || api->abi_version != RPTADV_CONTROLLER_API_ABI ||
-        !api->stage || !api->release) {
+        !api->stage || !api->release || !api->describe) {
         return 1;
+    }
+    const uint8_t options[] =
+        "{\"mount\":\"/api/v1\",\"webrtc\":false,\"preview\":false,\"access\":false,"
+        "\"voice\":false,\"commissioning\":false,\"stream_profile\":{}}";
+    struct rptadv_stage_v1 document = {0};
+    if (api->describe(options, sizeof(options) - 1, &document)) {
+        return 3;
+    }
+    int rendered = document.owner && document.data && document.len && !document.edit_count &&
+                   document.data[0] == '{' && document.data[document.len - 1] == '}';
+    api->release(document.owner);
+    if (!rendered) {
+        return 4;
     }
     const uint8_t context[] =
         "{\"mode\":\"patch\",\"prior\":{\"configuration\":{}},"

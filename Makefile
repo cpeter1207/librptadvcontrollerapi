@@ -14,7 +14,7 @@ PKG_CONFIG ?= pkg-config
 
 PACKAGE := librptadvcontrollerapi
 CRATE := rptadvcontrollerapi
-PACKAGE_VERSION ?= 0.1.0-alpha.1
+PACKAGE_VERSION ?= 0.1.0-alpha.2
 SOVERSION := 1
 PREFIX ?= /usr/local
 DESTDIR ?=
@@ -27,7 +27,7 @@ LIBRARY_VERSIONED := build/$(LIBRARY_BASENAME).so.$(SOVERSION).$(PACKAGE_VERSION
 LIBRARY_SONAME := build/$(LIBRARY_BASENAME).so.$(SOVERSION)
 LIBRARY_LINK := build/$(LIBRARY_BASENAME).so
 HEADER := include/rptadvcontrollerapi/rptadvcontrollerapi.h
-RUST_SOURCES := $(wildcard src/*.rs)
+RUST_SOURCES := $(wildcard src/*.rs src/contract/src/*.rs) src/contract/Cargo.toml
 PC_TEMPLATE := rptadvcontrollerapi.pc.in
 PC_FILE := build/rptadvcontrollerapi.pc
 C_SMOKE_SOURCE := tests/descriptor_smoke.c
@@ -82,11 +82,11 @@ $(PC_FILE): $(PC_TEMPLATE) FORCE | build
 quality: lint static-analysis docs
 
 lint:
-	$(CARGO_FMT) --check
+	$(CARGO_FMT) --all --check
 	$(SHELLCHECK) tools/run-in-quality-container.sh
 
 static-analysis:
-	$(CARGO_CLIPPY) --all-targets --all-features -- -D warnings
+	$(CARGO_CLIPPY) --workspace --all-targets --all-features -- -D warnings
 	$(CPPCHECK) --force --enable=warning,style,performance,portability \
 		--error-exitcode=1 --std=c11 -Iinclude $(C_SMOKE_SOURCE)
 
@@ -95,10 +95,11 @@ docs: rustdoc | build
 	test ! -s build/doxygen-warnings.log
 
 rustdoc:
-	RUSTDOCFLAGS="-D warnings" $(CARGO) doc --no-deps --locked --document-private-items
+	RUSTDOCFLAGS="-D warnings" $(CARGO) doc --workspace --no-deps --locked --document-private-items
 
 test:
-	$(CARGO) test --all-targets --locked
+	$(CARGO) test -p rptadv-controller-routes --locked
+	$(CARGO) test --workspace --all-targets --locked
 	$(MAKE) $(C_SMOKE_BINARY)
 	./$(C_SMOKE_BINARY)
 
@@ -112,7 +113,7 @@ coverage:
 	rm -rf $(COVERAGE_DIR) $(COVERAGE_TARGET_DIR)
 	mkdir -p $(COVERAGE_DIR)
 	RUSTUP_TOOLCHAIN=$(COVERAGE_TOOLCHAIN) CARGO_LLVM_COV_TARGET_DIR=$(abspath $(COVERAGE_TARGET_DIR)) \
-		$(CARGO_LLVM_COV) --all-targets --locked --branch --json --output-path $(COVERAGE_JSON)
+		$(CARGO_LLVM_COV) --workspace --all-targets --locked --branch --json --output-path $(COVERAGE_JSON)
 	$(PYTHON) -c 'import json, os, sys; report=json.load(open(sys.argv[1], encoding="utf-8")); root=os.path.realpath(sys.argv[2]); files={}; [files.setdefault(path, entry["summary"]) for datum in report.get("data", []) for entry in datum.get("files", []) for path in (os.path.realpath(entry["filename"]),) if os.path.commonpath((root,path)) == root and "{}tests{}".format(os.path.sep,os.path.sep) not in path]; failures=[(path,metric,summary.get(metric,{})) for path,summary in sorted(files.items()) for metric in ("lines","branches") if not isinstance(summary.get(metric),dict) or summary[metric].get("covered") != summary[metric].get("count")]; print("verified production coverage for {} source files".format(len(files))); [print("{}: {} {}/{}".format(path,metric,values.get("covered","missing"),values.get("count","missing")),file=sys.stderr) for path,metric,values in failures]; raise SystemExit(1 if not files or failures else 0)' $(COVERAGE_JSON) $(COVERAGE_PRODUCTION_ROOT)
 
 quality-image:
